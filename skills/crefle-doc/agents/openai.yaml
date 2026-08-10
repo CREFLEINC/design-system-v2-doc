@@ -1,0 +1,7 @@
+interface:
+  display_name: "CREFLE 문서 작성"
+  short_description: "CREFLE HTML 보고서·회의록·연구노트·발표 작성"
+  default_prompt: "Use $crefle-doc to create a CREFLE HTML document from the provided content."
+
+policy:
+  allow_implicit_invocation: true

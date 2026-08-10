@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(fileURLToPath(new URL('..', import.meta.url)))
 const REPORT_TEMPLATE = join(ROOT, 'templates', 'report.html')
+const OPENAI_METADATA = join(ROOT, 'skills', 'crefle-doc', 'agents', 'openai.yaml')
 
 function runSkillCheck() {
   try {
@@ -62,6 +63,24 @@ describe('check-skill document information contract', () => {
       expect(result.output).toContain('5개')
     } finally {
       writeFileSync(REPORT_TEMPLATE, original)
+    }
+  })
+})
+
+describe('check-skill Codex discovery contract', () => {
+  it('rejects a skill package without Codex UI metadata', () => {
+    const original = existsSync(OPENAI_METADATA) ? readFileSync(OPENAI_METADATA, 'utf8') : null
+
+    try {
+      rmSync(OPENAI_METADATA, { force: true })
+      const result = runSkillCheck()
+      expect(result.status).not.toBe(0)
+      expect(result.output).toContain('agents/openai.yaml')
+    } finally {
+      if (original !== null) {
+        mkdirSync(join(ROOT, 'skills', 'crefle-doc', 'agents'), { recursive: true })
+        writeFileSync(OPENAI_METADATA, original)
+      }
     }
   })
 })

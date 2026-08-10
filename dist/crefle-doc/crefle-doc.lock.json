@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/CREFLEINC/design-system-v2-doc.git",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "foundation": {
     "repo": "https://github.com/CREFLEINC/design-system-v2.git",
     "ref": "main",

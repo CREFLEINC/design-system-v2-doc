@@ -25,12 +25,16 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SKILL_DIR = join(ROOT, 'skills', 'crefle-doc')
+const OPENAI_METADATA = join(SKILL_DIR, 'agents', 'openai.yaml')
 const CSS = join(ROOT, 'dist', 'crefle-doc', 'crefle-doc.css')
 const DOCUMENT_INFO_LABELS = ['작성자', '작성일', '작성시간', '문서 버전', '열람 대상']
 const APPROVED_AUDIENCES = new Set(['사내 한정', '프로젝트 관련자', '고객사 제출', '대외 공개'])
 
 /** @type {string[]} */
 const problems = []
+
+if (!existsSync(OPENAI_METADATA))
+  problems.push('skills/crefle-doc/agents/openai.yaml 이 없습니다 — Codex UI 메타데이터를 함께 배포해야 합니다.')
 
 if (!existsSync(CSS)) {
   console.error('✗ dist/crefle-doc/crefle-doc.css 가 없습니다. npm run build 를 먼저 실행하세요.')
@@ -157,5 +161,5 @@ if (problems.length) {
   console.error('(crefle_designer 가 --primary:#4758A9 을 가르쳤고, 파운데이션은 이미 #C9252C 였습니다).')
   process.exitCode = 1
 } else {
-  console.log('✓ 스킬 ↔ 코드 일치 — 안내한 템플릿·클래스·토큰이 전부 실재, 템플릿 경로 관례 준수')
+  console.log('✓ 스킬 ↔ 코드 일치 — Codex 메타데이터와 안내한 템플릿·클래스·토큰이 전부 실재, 템플릿 경로 관례 준수')
 }
