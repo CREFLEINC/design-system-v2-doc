@@ -110,14 +110,18 @@ node <crefle-doc 스킬 폴더>/scripts/resolve-root.mjs
 `crefle-doc/`이다. 문서를 새 템플릿 구조로 고칠 때는 번들도 다시 복사한다.
 
 ```bash
-cp -r node_modules/@crefle/doc/dist/crefle-doc ~/작업/
+rsync -a --delete node_modules/@crefle/doc/dist/crefle-doc/ ~/작업/crefle-doc/
 ```
 
-문서 옆 번들과 설치된 번들의 해시가 다르면 문서 옆 사본이 낡은 것이다.
+`--delete`는 새 버전에서 제거된 파일이 문서 옆에 찌꺼기로 남는 것을 막는다. 실행 전 목적지가
+갱신할 문서의 `crefle-doc/`가 맞는지 확인한다.
+
+문서 옆 번들과 설치된 번들의 lock 전체가 다르면 문서 옆 사본이 낡은 것이다. CSS 하나만
+비교하면 JS·폰트·출처 정보만 바뀐 릴리스를 놓칠 수 있다.
 
 ```bash
-jq -r '.files."crefle-doc.css"' ~/작업/crefle-doc/crefle-doc.lock.json
-jq -r '.files."crefle-doc.css"' node_modules/@crefle/doc/dist/crefle-doc/crefle-doc.lock.json
+cmp ~/작업/crefle-doc/crefle-doc.lock.json \
+    node_modules/@crefle/doc/dist/crefle-doc/crefle-doc.lock.json
 ```
 
 ### 배포하는 사람 — 릴리스

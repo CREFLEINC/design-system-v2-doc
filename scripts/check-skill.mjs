@@ -33,8 +33,20 @@ const APPROVED_AUDIENCES = new Set(['사내 한정', '프로젝트 관련자', '
 /** @type {string[]} */
 const problems = []
 
-if (!existsSync(OPENAI_METADATA))
+if (!existsSync(OPENAI_METADATA)) {
   problems.push('skills/crefle-doc/agents/openai.yaml 이 없습니다 — Codex UI 메타데이터를 함께 배포해야 합니다.')
+} else {
+  const metadata = readFileSync(OPENAI_METADATA, 'utf8')
+  const displayName = metadata.match(/^\s*display_name:\s*"([^"]+)"\s*$/m)?.[1]
+  const shortDescription = metadata.match(/^\s*short_description:\s*"([^"]+)"\s*$/m)?.[1]
+  const defaultPrompt = metadata.match(/^\s*default_prompt:\s*"([^"]+)"\s*$/m)?.[1]
+  const implicitInvocation = metadata.match(/^\s*allow_implicit_invocation:\s*(true|false)\s*$/m)?.[1]
+
+  if (!displayName || !shortDescription || !defaultPrompt || !implicitInvocation)
+    problems.push('skills/crefle-doc/agents/openai.yaml 에 필수 Codex 메타데이터가 없습니다.')
+  else if (!defaultPrompt.includes('$crefle-doc'))
+    problems.push('skills/crefle-doc/agents/openai.yaml 의 default_prompt 는 $crefle-doc 을 명시적으로 호출해야 합니다.')
+}
 
 if (!existsSync(CSS)) {
   console.error('✗ dist/crefle-doc/crefle-doc.css 가 없습니다. npm run build 를 먼저 실행하세요.')

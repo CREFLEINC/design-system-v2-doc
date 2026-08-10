@@ -83,4 +83,18 @@ describe('check-skill Codex discovery contract', () => {
       }
     }
   })
+
+  it('rejects Codex metadata whose default prompt does not invoke $crefle-doc', () => {
+    const original = readFileSync(OPENAI_METADATA, 'utf8')
+    const invalid = original.replace('$crefle-doc', '$another-skill')
+
+    try {
+      writeFileSync(OPENAI_METADATA, invalid)
+      const result = runSkillCheck()
+      expect(result.status).not.toBe(0)
+      expect(result.output).toContain('$crefle-doc')
+    } finally {
+      writeFileSync(OPENAI_METADATA, original)
+    }
+  })
 })
