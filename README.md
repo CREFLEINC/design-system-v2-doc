@@ -32,6 +32,109 @@ CREFLE 문서의 브랜드 강조색이 **네 갈래**로 갈라져 있었다:
 
 설계 근거 전문: [`docs/superpowers/specs/2026-07-17-doc-ds-design.md`](docs/superpowers/specs/2026-07-17-doc-ds-design.md)
 
+## 설치와 업데이트
+
+**스킬만 떼어 놓으면 동작하지 않는다.** 스킬 절차 1·2가 `templates/`와 `dist/crefle-doc/`
+를 복사하라고 하기 때문이다. 그래서 두 설치 형태 모두 **저장소 전체**를 배달한다.
+
+| | 누구 | 업데이트 |
+|---|---|---|
+| **npm (git 의존)** | 문서를 **쓰는** 프로젝트 | `npm i github:CREFLEINC/design-system-v2-doc#v0.2.0` |
+| **클론 + 심볼릭 링크** | DS를 **고치는** 사람 | `git pull` |
+
+### 방법 1 — npm (문서를 쓰는 프로젝트)
+
+npm 레지스트리에 퍼블리시하지 않는다. **git 의존으로 설치한다** — `@crefle/web-ui`와 같다.
+
+```bash
+npm i github:CREFLEINC/design-system-v2-doc#v0.2.0
+```
+
+`node_modules/@crefle/doc/`에 스킬·템플릿·번들이 함께 들어온다. Codex와 Claude가 스킬을
+찾는 자리는 `node_modules/`가 아니므로 프로젝트에서 한 번 연결한다.
+
+```bash
+mkdir -p .agents/skills .claude/skills
+ln -s ../../node_modules/@crefle/doc/skills/crefle-doc .agents/skills/crefle-doc
+ln -s ../../node_modules/@crefle/doc/skills/crefle-doc .claude/skills/crefle-doc
+```
+
+Codex는 `.agents/skills`, Claude는 `.claude/skills`를 읽는다. 상대 링크라 `node_modules`를
+지우고 다시 설치해도 링크 자체는 유지된다. 스킬은 `scripts/resolve-root.mjs`로 링크의 실제
+대상을 해석하므로 템플릿과 번들을 같은 npm 패키지에서 찾는다.
+
+**업데이트는 새 태그로 재설치한다.**
+
+```bash
+npm i github:CREFLEINC/design-system-v2-doc#v0.2.0
+```
+
+`npm update`만으로는 움직이지 않는다. git 의존은 lock에 커밋 SHA로 고정되고 `npm update`는
+semver 범위만 재해석하기 때문이다. 설치된 커밋은 lock이 답한다.
+
+```bash
+jq -r '.packages["node_modules/@crefle/doc"].resolved' package-lock.json
+```
+
+### 방법 2 — 클론 + 심볼릭 링크 (DS를 고치는 사람)
+
+게이트(`npm run check`)와 소스가 필요하면 이쪽이다.
+
+```bash
+git clone git@github.com:CREFLEINC/design-system-v2-doc.git ~/projects/design-system-v2-doc
+mkdir -p ~/.agents/skills ~/.claude/skills
+ln -s ~/projects/design-system-v2-doc/skills/crefle-doc ~/.agents/skills/crefle-doc
+ln -s ~/projects/design-system-v2-doc/skills/crefle-doc ~/.claude/skills/crefle-doc
+```
+
+업데이트는 `git -C ~/projects/design-system-v2-doc pull` 하나다. 심볼릭 링크는 스킬·템플릿·
+번들이 **한 커밋에서 함께** 움직이게 한다. 최신인지는 패키지 버전과 커밋을 함께 본다.
+
+```bash
+git -C ~/projects/design-system-v2-doc fetch
+git -C ~/projects/design-system-v2-doc status -sb
+```
+
+### 설치 후 새 세션에서 확인한다
+
+Codex와 Claude가 새 스킬을 표시하지 않으면 세션을 새로 시작한다. 스킬을 불러온 뒤 아래
+명령이 npm 패키지나 클론의 루트를 출력하면 링크와 배포 자산이 같은 위치를 가리키는 것이다.
+
+```bash
+node <crefle-doc 스킬 폴더>/scripts/resolve-root.mjs
+```
+
+### 이미 만든 문서 옆의 번들은 별도로 갱신한다
+
+스킬·템플릿·번들 셋은 한 덩어리로 움직인다. 예외는 이미 만든 문서 옆에 복사해 둔
+`crefle-doc/`이다. 문서를 새 템플릿 구조로 고칠 때는 번들도 다시 복사한다.
+
+```bash
+rsync -a --delete node_modules/@crefle/doc/dist/crefle-doc/ ~/작업/crefle-doc/
+```
+
+`--delete`는 새 버전에서 제거된 파일이 문서 옆에 찌꺼기로 남는 것을 막는다. 실행 전 목적지가
+갱신할 문서의 `crefle-doc/`가 맞는지 확인한다.
+
+문서 옆 번들과 설치된 번들의 lock 전체가 다르면 문서 옆 사본이 낡은 것이다. CSS 하나만
+비교하면 JS·폰트·출처 정보만 바뀐 릴리스를 놓칠 수 있다.
+
+```bash
+cmp ~/작업/crefle-doc/crefle-doc.lock.json \
+    node_modules/@crefle/doc/dist/crefle-doc/crefle-doc.lock.json
+```
+
+### 배포하는 사람 — 릴리스
+
+소비 프로젝트는 태그를 고정한다. 버전과 태그가 같은 커밋을 가리키도록 전체 게이트 통과 후
+태그를 만든다.
+
+```bash
+npm run check
+git tag v0.2.0
+git push origin v0.2.0
+```
+
 ## 문서를 쓰려면
 
 **`crefle-doc` 스킬을 쓴다** ([`skills/crefle-doc/`](skills/crefle-doc/)). 요약하면:
